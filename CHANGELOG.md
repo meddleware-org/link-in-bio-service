@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-## [0.0.15] - 2026-12-03
+## [0.0.16] - 2026-12-03
+
+- The page tooling's lock file (`page/package-lock.json`) is refreshed (`npm audit fix`): an advisory published on 2026-12-03 in a development-only package (`cross-spawn`) failed the audit gate. (`v0.0.15` was tagged first and stopped there; nothing was published under it: its changes are released here.)
+
+## [0.0.15] - 2026-12-03 (not published)
 
 - `Cargo.lock`: `pin-project-lite` 0.2.17 was yanked and failed the cargo-deny gate; updated to 0.2.19. (`v0.0.14` was tagged first and stopped at that gate; nothing was published under it: its changes are released here.)
 
