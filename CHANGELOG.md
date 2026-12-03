@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.0.14] - 2026-12-03
+
+- `OIDC_POST_LOGOUT_PATH` (a same-site path, `/admin/` by default) says where the provider sends the browser after sign-out. While Cloudflare Access is still in front of the console it is set to Access's own logout address, so signing out of the console ends the Access session too; before, Access signed the person straight back in as the email identity and the console looked as if sign-out had done nothing.
+
 ## [0.0.13] - 2026-11-28
 
 - A 401 from a console that accepts OpenID Connect sessions (`ADMIN_AUTH` `both` or `oidc`) names where a sign-in starts (`"signIn": "/auth/login"`), so the console UI can offer a sign-in link instead of asking for a reload; an Access-only console answers as before. Used by link-in-bio-ui 0.0.8.

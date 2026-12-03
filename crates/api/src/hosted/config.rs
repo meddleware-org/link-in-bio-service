@@ -343,6 +343,8 @@ pub struct OidcEnv {
     pub resource: String,
     /// The console's own origin.
     pub admin_origin: String,
+    /// Where the provider sends the browser after sign-out, as a path on the console's origin (`/admin/` by default); while Cloudflare Access is in front it is Access's own logout address, so the Access session ends too.
+    pub post_logout_path: String,
     /// How long a session may sit unused, in seconds.
     pub idle_secs: u64,
     /// How long a session may live, in seconds.
@@ -739,6 +741,23 @@ impl HostedConfig {
                 authz_key_file: get("AUTHZ_KEY_FILE").filter(|v| !v.trim().is_empty()),
                 resource: get("OIDC_RESOURCE").filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "link-in-bio".into()),
                 admin_origin: url("ADMIN_ORIGIN")?,
+                post_logout_path: {
+                    let p = get("OIDC_POST_LOGOUT_PATH")
+                        .filter(|v| !v.trim().is_empty())
+                        .unwrap_or_else(|| "/admin/".into());
+                    // A same-site path only: one leading slash, no whitespace or control characters or backslash, bounded length.
+                    if !p.starts_with('/')
+                        || p.starts_with("//")
+                        || p.len() > 512
+                        || p.chars().any(|c| c.is_whitespace() || c.is_control() || c == '\\')
+                    {
+                        return Err(HostedConfigError::Invalid(
+                            "OIDC_POST_LOGOUT_PATH",
+                            "must be a path on this site".into(),
+                        ));
+                    }
+                    p
+                },
                 idle_secs: number(&get, "SESSION_IDLE_SECS", 3600u64, 60, 604_800)?,
                 absolute_secs: number(&get, "SESSION_ABSOLUTE_SECS", 43_200u64, 60, 604_800)?,
                 allow_insecure,
@@ -892,6 +911,31 @@ mod tests {
     /// A lookup over a fixed list of settings, for the tests.
     fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string())
+    }
+
+    /// The console's post-logout path defaults to the console's own pages and accepts only a path on this site.
+    #[test]
+    fn the_post_logout_path_stays_on_this_site() {
+        let base = [
+            ("PAGES_DOMAIN", "example.link"),
+            ("APP_HOST", "app.example.link"),
+            ("ADMIN_AUTH", "oidc"),
+            ("OIDC_ISSUER", "https://id.example/realms/x"),
+            ("OIDC_CLIENT_ID", "c"),
+            ("OIDC_CLIENT_SECRET_FILE", "/s"),
+            ("AUTHZ_URL", "http://fga.example"),
+            ("ADMIN_ORIGIN", "https://admin.example"),
+        ];
+        let with = |extra: &[(&'static str, &'static str)]| {
+            let all: Vec<(&str, &str)> = base.iter().chain(extra.iter()).copied().collect();
+            HostedConfig::from_env(move |k| all.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string()))
+        };
+        assert_eq!(with(&[]).unwrap().oidc.unwrap().post_logout_path, "/admin/");
+        let access = "/cdn-cgi/access/logout?returnTo=https%3A%2F%2Fadmin.example%2F";
+        assert_eq!(with(&[("OIDC_POST_LOGOUT_PATH", access)]).unwrap().oidc.unwrap().post_logout_path, access);
+        for bad in ["admin", "//evil.example/", "https://evil.example/", "/a b", "/a\\b"] {
+            assert!(with(&[("OIDC_POST_LOGOUT_PATH", bad)]).is_err(), "{bad}");
+        }
     }
 
     /// With only the two required settings everything is closed: no sign-up, no third-party pages, only the manual provider, no custom domains, no feeds, no billed Web Risk calls and the standard limits; hosts resolve to handles only one label deep.

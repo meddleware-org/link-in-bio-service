@@ -70,6 +70,7 @@ in the environment. Every switch starts at its safest value, and each one can on
 | `ADMIN_AUTH` | `access` | which sign-in paths the console accepts: `access`, `both` (an OpenID Connect session is preferred, Access still works) or `oidc`. Only the console process reads it |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET_FILE`, `AUTHZ_URL`, `ADMIN_ORIGIN` | required unless `ADMIN_AUTH=access` | the platform's identity provider (issuer exactly as its discovery document names it), this console's client id, the file the client secret is mounted as, OpenFGA's store URL for the membership check (`console:<OIDC_RESOURCE>` `member`), and the console's own origin |
 | `OIDC_INTERNAL_BASE`, `AUTHZ_KEY_FILE`, `OIDC_RESOURCE`, `SESSION_IDLE_SECS`, `SESSION_ABSOLUTE_SECS` | none, none, `link-in-bio`, `3600`, `43200` | the in-cluster base URL that replaces the issuer's public origin for the console's own calls, the decision point's pre-shared key file, the resource id, and the session limits |
+| `OIDC_POST_LOGOUT_PATH` | `/admin/` | a path on the console's origin where the provider sends the browser after sign-out; behind Cloudflare Access, Access's logout address (`/cdn-cgi/access/logout?returnTo=…`) so the Access session ends too |
 | `OIDC_ALLOW_INSECURE` | unset | `1` accepts `http` for the issuer and the origin (local tests only) |
 
 ## Sign-in
