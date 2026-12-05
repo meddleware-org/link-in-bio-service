@@ -149,6 +149,7 @@ pub struct Contacts {
 
 /// The parsed notice. The file is vendored and checked by the tests below, so a parse failure is a build mistake, not input.
 pub fn notice() -> &'static Notice {
+    /// The notice, parsed on the first call.
     static NOTICE: OnceLock<Notice> = OnceLock::new();
     NOTICE
         .get_or_init(|| serde_json::from_str(NOTICE_JSON).expect("tokens/notice.json is the design-tokens notice file"))
@@ -218,6 +219,7 @@ impl Operator {
     }
 }
 
+/// The notice data parses, and the disclosure built from it matches its sentence.
 #[cfg(test)]
 mod tests {
     use super::*;
