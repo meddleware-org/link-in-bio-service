@@ -28,7 +28,9 @@ in the environment. Every switch starts at its safest value, and each one can on
 | --- | --- | --- |
 | `DATABASE_URL` | required | `postgres://…?sslmode=verify-full&sslrootcert=…` (plain text only with `ALLOW_INSECURE_DATABASE=1`, for local tests) |
 | `PAGES_DOMAIN` | required | tenant pages live at `<handle>.<PAGES_DOMAIN>` |
-| `APP_HOST` | required | the app host; also the passkey RP ID |
+| `APP_HOST` | required | the app host; also the passkey RP ID; it may be on another registrable domain than `PAGES_DOMAIN` (recommended: user pages on their own domain) |
+| `PRODUCT_NAME` | `Link in Bio` | the product's name shown to people (any Unicode, for example `µProfile`) |
+| `PRODUCT_NAME_ASCII` | `PRODUCT_NAME` when that is ASCII; required otherwise | the name in text that must be ASCII: the signed wallet statements (CAIP-122 / EIP-4361 layout) and payment and bank-feed descriptions |
 | `SIGNUP_MODE` | `closed` | `closed`, `invite` (an operator-issued code is needed) or `open` |
 | `TERMS_VERSION` | `unset` | the terms an account accepts at sign-up. While it is `unset`, sign-up stays closed whatever `SIGNUP_MODE` says |
 | `THIRD_PARTY_PAGES` | `off` | when `off`, only the operator's own accounts' pages are served |

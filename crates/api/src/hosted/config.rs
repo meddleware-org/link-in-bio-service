@@ -56,8 +56,11 @@ pub struct HostedConfig {
     pub app_host: String,
     /// The app's origin, `https://<app host>`, which every state-changing request must come from.
     pub app_origin: String,
-    /// The product's name shown to people.
+    /// The product's name shown to people (`PRODUCT_NAME`; any Unicode, for example "µProfile").
     pub product_name: String,
+    /// The product's name in text that must be ASCII (`PRODUCT_NAME_ASCII`; the signed wallet statements, which follow the CAIP-122 /
+    /// EIP-4361 layout, and payment and bank-feed descriptions). It defaults to `product_name` when that is ASCII.
+    pub product_name_ascii: String,
     /// Who may create an account.
     pub signup: SignupMode,
     /// Whether tenant pages are served (off: only the operator's own).
@@ -844,12 +847,29 @@ impl HostedConfig {
         let custom_hostname_cap = number(&get, "CUSTOM_HOSTNAME_CAP", 0i64, 0, 100)?;
         // Testnet unless told otherwise.
         let sui_network = get("SUI_NETWORK").unwrap_or_else(|| "testnet".into());
+        // The display name, and its ASCII form for signed and machine-read text: a non-ASCII name needs an explicit ASCII form.
+        let product_name = get("PRODUCT_NAME").unwrap_or_else(|| "Link in Bio".into());
+        let product_name_ascii = match get("PRODUCT_NAME_ASCII").map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+        {
+            Some(a) if a.is_ascii() && !a.chars().any(|c| c.is_ascii_control()) => a,
+            Some(_) => {
+                return Err(HostedConfigError::Invalid("PRODUCT_NAME_ASCII", "must be printable ASCII".into()));
+            }
+            None if product_name.is_ascii() => product_name.clone(),
+            None => {
+                return Err(HostedConfigError::Invalid(
+                    "PRODUCT_NAME_ASCII",
+                    "PRODUCT_NAME is not ASCII, so its ASCII form must be given".into(),
+                ));
+            }
+        };
         Ok(Self {
             keys,
             // Web Risk counts as on when a key is configured and the cap is above zero.
             web_risk_on: web_risk_set && web_risk_monthly_cap > 0,
             app_origin: format!("https://{app_host}"),
-            product_name: get("PRODUCT_NAME").unwrap_or_else(|| "Link in Bio".into()),
+            product_name,
+            product_name_ascii,
             signup,
             // Off by default: only the operator's pages are served.
             third_party_pages: on(&get, "THIRD_PARTY_PAGES", false)?,
@@ -1134,5 +1154,25 @@ mod tests {
         assert_eq!((u.web_risk_mode, u.web_risk_confirm_monthly_cap), (WebRiskMode::Update, 50));
         assert!(with(&[("WEB_RISK_MODE", "update"), ("WEB_RISK_PAID_MONTHLY_CALLS", "1")]).is_err());
         assert!(with(&[("WEB_RISK_MONTHLY_CAP", "100001")]).is_err(), "the free allowance is 100 000");
+    }
+
+    /// A non-ASCII display name needs an explicit ASCII form for the signed statements; a plain ASCII name serves as both.
+    #[test]
+    fn a_non_ascii_product_name_needs_its_ascii_form() {
+        let base = [("PAGES_DOMAIN", "example.link"), ("APP_HOST", "app.example.link")];
+        let with = |extra: &[(&'static str, &'static str)]| {
+            let mut v = base.to_vec();
+            v.extend_from_slice(extra);
+            HostedConfig::from_env(env(&v))
+        };
+        let plain = with(&[("PRODUCT_NAME", "uProfile")]).unwrap();
+        assert_eq!((plain.product_name.as_str(), plain.product_name_ascii.as_str()), ("uProfile", "uProfile"));
+        let micro = with(&[("PRODUCT_NAME", "µProfile"), ("PRODUCT_NAME_ASCII", "uProfile")]).unwrap();
+        assert_eq!((micro.product_name.as_str(), micro.product_name_ascii.as_str()), ("µProfile", "uProfile"));
+        assert!(with(&[("PRODUCT_NAME", "µProfile")]).is_err(), "no ASCII form given");
+        assert!(
+            with(&[("PRODUCT_NAME", "µProfile"), ("PRODUCT_NAME_ASCII", "µProfile")]).is_err(),
+            "the ASCII form is not ASCII"
+        );
     }
 }

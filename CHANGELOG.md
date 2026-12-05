@@ -10,6 +10,9 @@
   email addresses and lines checked, unknown keys refused). The operator's own page shows the trading disclosure and the contact address as an
   `<address>` in the footer (tenant pages keep their report link); `GET /api/v1/instance` returns `operator` (null when unset) with the
   `disclosure` sentence. The hosted service checks it at start-up.
+- **A display name and its ASCII form.** `PRODUCT_NAME` may be any Unicode (for example `µProfile`); the new `PRODUCT_NAME_ASCII` is used
+  in the signed wallet statements (sign-up, sign-in, wallet link), which follow the CAIP-122 / EIP-4361 layout, and in payment and bank-feed
+  descriptions. It defaults to `PRODUCT_NAME` when that is ASCII; a non-ASCII name without it, or a non-ASCII value in it, stops start-up.
 - **One source for the rights notice (FU-0165).** `page/scripts/sync-tokens.mjs` vendors `@meddleware/design-tokens` `notice.json` (0.1.16)
   into `crates/core/tokens/` with the same drift check; `link_in_bio_core::notice` parses it, and `rights_notice` draws the marks' geometry
   and labels from it instead of constants kept in step by hand. A test holds the disclosure built from the particulars to the notice's sentence.

@@ -225,6 +225,21 @@ async fn instance_names_the_operator_when_the_template_does() {
     );
 }
 
+/// With a non-ASCII display name, the signed wallet message uses the ASCII form, while the instance shows the display name.
+#[tokio::test]
+async fn the_signed_message_uses_the_ascii_product_name() {
+    let Some(s) = store().await else { return };
+    let c = config(&[("PRODUCT_NAME", "µProfile".into()), ("PRODUCT_NAME_ASCII", "uProfile".into())]);
+    let r = super::app::router(app(s, c));
+    assert_eq!(send(&r, call("GET", "/api/v1/instance", None, None)).await.json()["product"], json!("µProfile"));
+    let (address, _) = wallet_sign(&[7u8; 32], b"");
+    let w =
+        send(&r, call("POST", "/api/v1/login/wallet/start", Some(json!({ "address": address })), None)).await.json();
+    let msg = w["message"].as_str().unwrap();
+    assert!(msg.contains("Sign in to uProfile."), "{msg}");
+    assert!(msg.is_ascii(), "the signed message is ASCII");
+}
+
 /// Switches fail closed.
 #[tokio::test]
 async fn switches_fail_closed() {

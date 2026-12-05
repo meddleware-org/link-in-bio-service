@@ -231,7 +231,7 @@ pub fn bank_feeds(config: &HostedConfig) -> Result<Vec<Box<dyn BankFeed>>, Strin
                     api_key: read(api_key_file)?,
                     key: key(key_file)?,
                     permitted_ips: permitted_ips.clone(),
-                    description: format!("{} worker", config.product_name),
+                    description: format!("{} worker", config.product_name_ascii),
                 },
                 http,
             )),

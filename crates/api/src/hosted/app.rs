@@ -288,7 +288,7 @@ async fn signup_start(State(app): State<Shared>, Json(b): Json<SignupStart>) -> 
                 &c.app_origin,
                 &c.sui_network,
                 address,
-                &format!("Create my {} account.", c.product_name),
+                &format!("Create my {} account.", c.product_name_ascii),
                 n,
             )
             .map_err(|e| ApiError::Unprocessable(e.to_string()))?;
@@ -523,7 +523,7 @@ async fn wallet_login_start(State(app): State<Shared>, Json(b): Json<WalletStart
         &c.app_origin,
         &c.sui_network,
         &b.address,
-        &format!("Sign in to {}.", c.product_name),
+        &format!("Sign in to {}.", c.product_name_ascii),
         now(),
     )
     .map_err(|e| ApiError::Unprocessable(e.to_string()))?;
@@ -731,7 +731,7 @@ async fn me_wallet_start(
         &c.app_origin,
         &c.sui_network,
         &b.address,
-        &format!("Link this wallet to {} on {}.", a.handle, c.product_name),
+        &format!("Link this wallet to {} on {}.", a.handle, c.product_name_ascii),
         now(),
     )
     .map_err(|e| ApiError::Unprocessable(e.to_string()))?;
@@ -1486,7 +1486,7 @@ async fn checkout_create(
             amount_pence: amount,
             description: format!(
                 "{}, {} month{}",
-                app.config.product_name,
+                app.config.product_name_ascii,
                 b.months,
                 if b.months == 1 { "" } else { "s" }
             ),
