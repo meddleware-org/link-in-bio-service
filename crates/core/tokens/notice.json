@@ -1,5 +1,5 @@
 {
-  "$comment": "The one source for the footer notice: the rights marks, their wordings and documents, the operating company's identity and its contact addresses. Read by @meddleware/ui CopyrightLine and vendored into link-in-bio-service (drift-checked). Schema: tests/notice.test.mjs.",
+  "$comment": "The one source for the footer notice: the rights marks, their wordings and documents, the operating company's identity and its contact addresses. Read by @meddleware/ui CopyrightLine and vendored into link-in-bio-service (drift-checked). Schema: tests/notice.test.mjs. It holds no web address: sites bundle it, and their builds must name no external host.",
   "version": 1,
   "symbols": {
     "copyright": {
@@ -34,7 +34,6 @@
     "registeredIn": "England and Wales",
     "number": "17599393",
     "office": "66 Paul Street, London EC2A 4NA",
-    "registerUrl": "https://find-and-update.company-information.service.gov.uk/company/17599393",
     "disclosure": "Meddleware is a trading name of Meddleware Ltd, registered in England and Wales, company no. 17599393. Registered office: 66 Paul Street, London EC2A 4NA."
   },
   "contacts": {

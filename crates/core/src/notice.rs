@@ -126,8 +126,6 @@ pub struct Entity {
     pub number: String,
     /// The registered office, on one line.
     pub office: String,
-    /// The company's page on the public register.
-    pub register_url: String,
     /// The disclosure sentence the Vue sites show.
     pub disclosure: String,
 }
