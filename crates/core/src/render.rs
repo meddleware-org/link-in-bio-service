@@ -317,6 +317,7 @@ fn page(m: &Manifest, cx: &PageContext) -> Markup {
 /// The notice in `CopyrightLine`'s markup and wording: the symbol (an inline SVG drawn from the vendored `notice.json` geometry, the
 /// source `CopyrightLine` reads too) as a link with an accessible name, then the year, the organisation and the statement.
 fn rights_notice(r: &RightsNotice) -> Markup {
+    // The three marks from the vendored notice data (parsed once).
     let s = &notice::notice().symbols;
     // The drawn mark for copyleft and Kopimi; the © sign is a glyph.
     let (label, drawn) = match r.symbol {
@@ -331,6 +332,7 @@ fn rights_notice(r: &RightsNotice) -> Markup {
                     None => { (s.copyright.glyph) }
                     Some(m) => {
                         svg class="symbol-mark" viewBox=(m.view_box) width="1em" height="1em" aria-hidden="true" focusable="false" {
+                            // The outline: the copyleft circle or the Kopimi triangle.
                             @match &m.outline {
                                 Outline::Circle { cx, cy, r } => {
                                     circle cx=(cx) cy=(cy) r=(r) fill="none" stroke="currentColor" stroke-width="1.5" {}
@@ -339,6 +341,7 @@ fn rights_notice(r: &RightsNotice) -> Markup {
                                     path d=(d) fill="none" stroke="currentColor" stroke-width="1.5" {}
                                 }
                             }
+                            // The letter inside, mirrored for copyleft.
                             text x=(m.letter.x) y=(m.letter.y) transform=[m.letter.mirror.then_some("scale(-1,1)")] text-anchor="middle"
                                 dominant-baseline=(m.letter.baseline) font-family="system-ui, sans-serif" font-size=(m.letter.font_size) fill="currentColor" { (m.letter.glyph) }
                         }
