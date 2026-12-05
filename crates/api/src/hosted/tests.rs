@@ -208,6 +208,23 @@ async fn signup_with_passkey(app_r: &Router, device: &mut SoftPasskey, handle: &
     .await
 }
 
+/// The instance names the operator once the site template does (`footer.operator`), with the disclosure sentence built from it.
+#[tokio::test]
+async fn instance_names_the_operator_when_the_template_does() {
+    let Some(s) = store().await else { return };
+    let mut c = config(&[]);
+    c.operator = Some(link_in_bio_core::notice::Operator::from_notice());
+    let r = super::app::router(app(s, c));
+    let i = send(&r, call("GET", "/api/v1/instance", None, None)).await.json();
+    assert_eq!(
+        (i["operator"]["number"].as_str(), i["operator"]["abuse"].as_str()),
+        (Some("17599393"), Some("abuse@meddleware.co.uk"))
+    );
+    assert!(
+        i["operator"]["disclosure"].as_str().unwrap().starts_with("Meddleware is a trading name of Meddleware Ltd")
+    );
+}
+
 /// Switches fail closed.
 #[tokio::test]
 async fn switches_fail_closed() {
@@ -221,6 +238,8 @@ async fn switches_fail_closed() {
     let i = send(&r, call("GET", "/api/v1/instance", None, None)).await.json();
     assert_eq!((i["signup"].as_str(), i["thirdPartyPages"].as_bool()), (Some("closed"), Some(false)));
     assert_eq!(i["billingProviders"], json!(["manual"]));
+    // No operator is named until the site template says who runs the service.
+    assert!(i["operator"].is_null());
     let start = send(&r, call("POST", "/api/v1/signup/start", Some(json!({ "handle": "x", "ageConfirmed": true, "termsAccepted": true, "termsVersion": "2026-11", "method": "passkey" })), None)).await;
     assert_eq!(start.status, StatusCode::FORBIDDEN, "sign-up is closed by default");
     // CSRF: no Origin, a foreign Origin, or no header.

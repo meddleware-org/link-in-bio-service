@@ -6,6 +6,7 @@ use maud::{DOCTYPE, Markup, PreEscaped, html};
 
 use crate::icons::Icon;
 use crate::manifest::{Item, Link, Manifest, Owner, SupportMethod};
+use crate::notice::{self, Operator, Outline};
 use crate::theme::{ColorMode, Season};
 
 /// Where the page's static files live (hashed paths under `/_/`).
@@ -73,6 +74,9 @@ pub struct RightsNotice {
 /// What the footer shows besides the colour control.
 #[derive(Debug, Clone, Default)]
 pub struct Footer {
+    /// Who runs the site: the trading disclosure and contact address, shown on the operator's own page (workspace docs/legal
+    /// L-CO-1, L-CO-2). Tenant pages link to the report form instead; the app that runs them shows the operator.
+    pub operator: Option<Operator>,
     /// "Made with …" on tenant pages (entitlement-controlled).
     pub attribution: Option<FooterLink>,
     /// The account-free report form for this page (tenant pages).
@@ -300,36 +304,43 @@ fn page(m: &Manifest, cx: &PageContext) -> Markup {
                     // A short free line of text.
                     @if let Some(n) = &cx.footer.note { p class="note" { (n) } }
                     @if let Some(r) = &cx.footer.rights { p class="rights" { (rights_notice(r)) } }
+                    // The trading disclosure and the contact address, on the operator's own page only.
+                    @if cx.owner == Owner::Operator { @if let Some(o) = &cx.footer.operator {
+                        address class="operator" { small { (o.disclosure()) " Contact: " a href=(format!("mailto:{}", o.contact)) { (o.contact) } } }
+                    } }
                 }
             }
         }
     }
 }
 
-/// The notice in `CopyrightLine`'s markup and wording: the symbol (an inline SVG, the same geometry) as a link with an accessible
-/// name, then the year, the organisation and the statement.
+/// The notice in `CopyrightLine`'s markup and wording: the symbol (an inline SVG drawn from the vendored `notice.json` geometry, the
+/// source `CopyrightLine` reads too) as a link with an accessible name, then the year, the organisation and the statement.
 fn rights_notice(r: &RightsNotice) -> Markup {
-    // The link's accessible name, since the symbol itself is decorative.
-    let label = match r.symbol {
-        RightsSymbol::Kopimi => "Kopimi legal notice",
-        RightsSymbol::Copyleft => "Copyleft legal notice",
-        RightsSymbol::Copyright => "Copyright legal notice",
+    let s = &notice::notice().symbols;
+    // The drawn mark for copyleft and Kopimi; the © sign is a glyph.
+    let (label, drawn) = match r.symbol {
+        RightsSymbol::Kopimi => (&s.kopimi.label, Some(&s.kopimi)),
+        RightsSymbol::Copyleft => (&s.copyleft.label, Some(&s.copyleft)),
+        RightsSymbol::Copyright => (&s.copyright.label, None),
     };
     html! {
         small class="copyright-line" {
             a class="symbol-link" href=(r.href) aria-label=(label) {
-                @match r.symbol {
-                    RightsSymbol::Copyright => { "©" }
-                    RightsSymbol::Copyleft => {
-                        svg class="symbol-mark" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" {
-                            circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5" {}
-                            text x="-12" y="12" transform="scale(-1,1)" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-size="13" fill="currentColor" { "C" }
-                        }
-                    }
-                    RightsSymbol::Kopimi => {
-                        svg class="symbol-mark" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" {
-                            path d="M12 4L22 23H2Z" fill="none" stroke="currentColor" stroke-width="1.5" {}
-                            text x="12" y="18" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, sans-serif" font-size="11" fill="currentColor" { "C" }
+                @match drawn {
+                    None => { (s.copyright.glyph) }
+                    Some(m) => {
+                        svg class="symbol-mark" viewBox=(m.view_box) width="1em" height="1em" aria-hidden="true" focusable="false" {
+                            @match &m.outline {
+                                Outline::Circle { cx, cy, r } => {
+                                    circle cx=(cx) cy=(cy) r=(r) fill="none" stroke="currentColor" stroke-width="1.5" {}
+                                }
+                                Outline::Path { d } => {
+                                    path d=(d) fill="none" stroke="currentColor" stroke-width="1.5" {}
+                                }
+                            }
+                            text x=(m.letter.x) y=(m.letter.y) transform=[m.letter.mirror.then_some("scale(-1,1)")] text-anchor="middle"
+                                dominant-baseline=(m.letter.baseline) font-family="system-ui, sans-serif" font-size=(m.letter.font_size) fill="currentColor" { (m.letter.glyph) }
                         }
                     }
                 }
@@ -457,10 +468,46 @@ pub(crate) mod tests {
         });
         let html = render_page(&m, &c);
         assert!(html.contains(r#"<a class="symbol-link" href="https://example.org/legal/powr.broccoli-kopimi.pdf" aria-label="Kopimi legal notice">"#));
-        // The Kopimi triangle of `CopyrightLine` (repos/ui src/components/CopyrightLine.vue): keep the two in step.
+        // The Kopimi triangle, from the vendored notice.json geometry that `CopyrightLine` (repos/ui) draws too.
         assert!(html.contains(r#"<path d="M12 4L22 23H2Z""#));
+        assert!(html.contains(r#"<text x="12" y="18" text-anchor="middle" dominant-baseline="middle""#));
         assert!(html.contains("</a> 2026 Meddleware. All jams preserved.</small>"));
         assert!(!html.contains(" style="));
+    }
+
+    /// The copyleft mark is the mirrored C in a circle, drawn from notice.json, like `CopyrightLine`.
+    #[test]
+    fn draws_the_copyleft_mark_from_the_notice_geometry() {
+        let doc = br#"{"schema":1,"identity":{"displayName":"Ada","handle":"ada"},"items":[]}"#;
+        let m = parse(doc, ParseOptions::default()).unwrap().manifest;
+        let mut c = cx();
+        c.footer.rights = Some(RightsNotice {
+            symbol: RightsSymbol::Copyleft,
+            href: "https://example.org/legal/copyleft.html".into(),
+            year: 2026,
+            organisation: "Meddleware".into(),
+            statement: String::new(),
+        });
+        let html = render_page(&m, &c);
+        assert!(html.contains(r#"aria-label="Copyleft legal notice""#));
+        assert!(html.contains(r#"<circle cx="12" cy="12" r="9.5""#));
+        assert!(html.contains(r#"transform="scale(-1,1)""#));
+    }
+
+    /// The operator's own page shows the trading disclosure and the contact address; a tenant page does not (it links to the report form).
+    #[test]
+    fn shows_the_operator_disclosure_on_the_operator_page_only() {
+        let doc = br#"{"schema":1,"identity":{"displayName":"Ada","handle":"ada"},"items":[]}"#;
+        let m = parse(doc, ParseOptions::default()).unwrap().manifest;
+        let mut c = cx();
+        c.footer.operator = Some(Operator::from_notice());
+        assert!(!render_page(&m, &c).contains("17599393"), "not on a tenant page");
+        c.owner = Owner::Operator;
+        let html = render_page(&m, &c);
+        assert!(html.contains("<address class=\"operator\"><small>Meddleware is a trading name of Meddleware Ltd, registered in England and Wales, company no. 17599393."));
+        assert!(html.contains(
+            r#" Contact: <a href="mailto:hello@meddleware.co.uk">hello@meddleware.co.uk</a></small></address>"#
+        ));
     }
 
     /// Known hosts get their icon, a host that merely ends in a known name does not, and an email link gets the mail icon.

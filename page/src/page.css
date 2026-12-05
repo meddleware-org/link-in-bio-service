@@ -449,6 +449,13 @@ summary:focus-visible,
   margin: var(--space-2xs) 0 0;
 }
 
+/* The operator's trading disclosure (the Vue sites' TradingDisclosure): fine print, not italic (the <address> default), wrapping at any width. */
+.operator {
+  margin: var(--space-2xs) 0 0;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
 .copyright-line {
   display: inline-block;
   max-width: 100%;

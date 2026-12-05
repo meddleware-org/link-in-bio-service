@@ -103,6 +103,8 @@ pub struct HostedConfig {
     pub asset_quota_bytes: i64,
     /// The page-site template (footer, contact, security policy) every tenant page uses.
     pub site: SiteConfigFile,
+    /// Who runs the service (the template's `footer.operator`, checked at start-up), for `/api/v1/instance`.
+    pub operator: Option<link_in_bio_core::notice::Operator>,
     /// Chain Payments settings, when switched on.
     pub chain_payments: Option<ChainPaymentsEnv>,
     /// Square settings, when switched on.
@@ -775,6 +777,14 @@ impl HostedConfig {
             None => serde_json::from_value(serde_json::json!({ "baseUrl": format!("https://{pages_domain}/") }))
                 .map_err(|e| HostedConfigError::Invalid("SITE_CONFIG", e.to_string()))?,
         };
+        // Who runs the service, checked now so a bad value stops start-up instead of every page.
+        let operator = site
+            .footer
+            .operator
+            .as_ref()
+            .map(crate::config::operator)
+            .transpose()
+            .map_err(|e| HostedConfigError::Invalid("SITE_CONFIG", e.to_string()))?;
         // Lookup is the default; update is opt-in.
         let web_risk_mode = match get("WEB_RISK_MODE").as_deref().map(str::trim) {
             None | Some("") | Some("lookup") => WebRiskMode::Lookup,
@@ -865,6 +875,7 @@ impl HostedConfig {
             pages_domain,
             app_host,
             site,
+            operator,
             chain_payments,
             square,
             gocardless,

@@ -18,6 +18,14 @@
       "href": "https://example.org/legal/powr.broccoli-kopimi.pdf",
       "organisation": "Example operator",
       "statement": "All jams preserved."
+    },
+    "operator": {
+      "name": "Example Operator Ltd",
+      "registeredIn": "England and Wales",
+      "number": "00000000",
+      "office": "1 Example Street, London EC1A 1AA",
+      "contact": "hello@example.org",
+      "abuse": "abuse@example.org"
     }
   },
   "securityContact": "mailto:security@example.org",

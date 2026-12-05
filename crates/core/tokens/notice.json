@@ -1,0 +1,48 @@
+{
+  "$comment": "The one source for the footer notice: the rights marks, their wordings and documents, the operating company's identity and its contact addresses. Read by @meddleware/ui CopyrightLine and vendored into link-in-bio-service (drift-checked). Schema: tests/notice.test.mjs.",
+  "version": 1,
+  "symbols": {
+    "copyright": {
+      "label": "Copyright legal notice",
+      "document": "copyright.html",
+      "glyph": "©"
+    },
+    "copyleft": {
+      "label": "Copyleft legal notice",
+      "document": "copyleft.html",
+      "viewBox": "0 0 24 24",
+      "outline": { "kind": "circle", "cx": 12, "cy": 12, "r": 9.5 },
+      "letter": { "glyph": "C", "x": -12, "y": 12, "fontSize": 13, "baseline": "central", "mirror": true }
+    },
+    "kopimi": {
+      "label": "Kopimi legal notice",
+      "document": "powr.broccoli-kopimi.pdf",
+      "viewBox": "0 0 24 24",
+      "outline": { "kind": "path", "d": "M12 4L22 23H2Z" },
+      "letter": { "glyph": "C", "x": 12, "y": 18, "fontSize": 11, "baseline": "middle", "mirror": false }
+    }
+  },
+  "statements": {
+    "all": "All rights reserved.",
+    "none": "No rights reserved.",
+    "jam": "All jams preserved."
+  },
+  "entity": {
+    "tradingName": "Meddleware",
+    "name": "Meddleware Ltd",
+    "form": "private company limited by shares",
+    "registeredIn": "England and Wales",
+    "number": "17599393",
+    "office": "66 Paul Street, London EC2A 4NA",
+    "registerUrl": "https://find-and-update.company-information.service.gov.uk/company/17599393",
+    "disclosure": "Meddleware is a trading name of Meddleware Ltd, registered in England and Wales, company no. 17599393. Registered office: 66 Paul Street, London EC2A 4NA."
+  },
+  "contacts": {
+    "general": "hello@meddleware.co.uk",
+    "privacy": "privacy@meddleware.co.uk",
+    "abuse": "abuse@meddleware.co.uk",
+    "accessibility": "accessibility@meddleware.co.uk",
+    "complaints": "complaints@meddleware.co.uk",
+    "security": "security@meddleware.co.uk"
+  }
+}

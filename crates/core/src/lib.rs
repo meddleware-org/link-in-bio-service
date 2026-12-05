@@ -22,6 +22,8 @@ mod issue;
 pub mod limits;
 /// The page document, its hand-written parser and the trust boundary.
 pub mod manifest;
+/// The footer notice data (rights marks, company particulars, contacts), vendored from design-tokens.
+pub mod notice;
 /// The HTML renderer, the only code that makes a page.
 pub mod render;
 /// The rules for what a link may point at.

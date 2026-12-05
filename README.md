@@ -51,7 +51,7 @@ docker run --rm --read-only -p 127.0.0.1:8080:8080 -v "$PWD/examples:/config:ro"
 ```
 
 Links are `https:` or `mailto:` only; `identity: true` marks your own profiles (`rel="me"`). Limits:
-`link-in-bio schema`. The site configuration (host, footer, contact for `security.txt`) is `examples/site.json`.
+`link-in-bio schema`. The site configuration (host, footer, contact for `security.txt`) is `examples/site.json`; its `footer.operator` (who runs the site: name, registration, office, contact and abuse addresses, or `"notice"` for the platform's own) puts the trading disclosure on the operator's page.
 
 ## Development
 

@@ -5,6 +5,7 @@
 use serde::Deserialize;
 
 use link_in_bio_core::Owner;
+use link_in_bio_core::notice::Operator;
 use link_in_bio_core::render::{Footer, FooterLink, RightsNotice, RightsSymbol};
 use link_in_bio_core::safe_url;
 
@@ -72,6 +73,50 @@ pub struct FooterFile {
     pub report_url: Option<String>,
     /// The rights notice, drawn like the Vue sites' `CopyrightLine` (workspace docs/legal L-IP-1).
     pub rights: Option<RightsFile>,
+    /// Who runs the site (workspace docs/legal L-CO-1, L-CO-2): `"notice"` for the platform's own operator from the vendored
+    /// `notice.json`, or an operator's own particulars. Shown on the operator's page and in `/api/v1/instance`.
+    pub operator: Option<OperatorSource>,
+}
+
+/// `footer.operator` as written: the word `"notice"`, or an object.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum OperatorSource {
+    /// The platform's own operator, from `notice.json`.
+    Notice(NoticeWord),
+    /// Another operator's particulars.
+    Own(OperatorFile),
+}
+
+/// The one word `footer.operator` may be instead of an object.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NoticeWord {
+    /// Use the vendored `notice.json`.
+    Notice,
+}
+
+/// `footer.operator` as an object: `{ "name": "Example Co-op Ltd", "registeredIn": "England and Wales", "number": "…",
+/// "office": "1 High Street, Leeds LS1 1AA", "contact": "hello@example.org" }`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OperatorFile {
+    /// The registered (or legal) name.
+    pub name: String,
+    /// The name it trades under, if different.
+    pub trading_name: Option<String>,
+    /// Where it is registered.
+    pub registered_in: Option<String>,
+    /// The registered number.
+    pub number: Option<String>,
+    /// The registered office or geographic address, on one line.
+    pub office: String,
+    /// The contact email address.
+    pub contact: String,
+    /// The address for reports of abuse.
+    pub abuse: Option<String>,
+    /// The VAT number, once registered.
+    pub vat_number: Option<String>,
 }
 
 /// `footer.rights`: `{ "symbol": "kopimi", "href": "https://…/powr.broccoli-kopimi.pdf", "organisation": "Meddleware",
@@ -172,6 +217,40 @@ fn https(field: &str, v: &str) -> Result<String, ConfigError> {
     safe_url::check_https(v).map_err(|e| ConfigError::Invalid(format!("{field}: {}", e.message())))
 }
 
+/// An email address as a footer shows it: one `@`, no spaces or markup, at most 254 characters, and a valid `mailto:` link.
+fn email(field: &str, v: &str) -> Result<String, ConfigError> {
+    let ok = v.len() <= 254
+        && v.matches('@').count() == 1
+        && !v.starts_with('@')
+        && !v.ends_with('@')
+        && safe_url::check_link(&format!("mailto:{v}")).is_ok()
+        && !v.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '?' | '&'));
+    if ok { Ok(v.to_string()) } else { Err(ConfigError::Invalid(format!("{field}: must be one email address"))) }
+}
+
+/// The operator, checked: short lines of text and email addresses; `"notice"` takes the vendored particulars.
+pub fn operator(source: &OperatorSource) -> Result<Operator, ConfigError> {
+    let o = match source {
+        OperatorSource::Notice(NoticeWord::Notice) => return Ok(Operator::from_notice()),
+        OperatorSource::Own(o) => o,
+    };
+    let line = |field: &str, v: &str| {
+        link_in_bio_core::text::clean_line(v, 120, false)
+            .map_err(|e| ConfigError::Invalid(format!("footer.operator.{field}: {}", e.message())))
+    };
+    let opt = |field: &str, v: &Option<String>| v.as_deref().map(|x| line(field, x)).transpose();
+    Ok(Operator {
+        name: line("name", &o.name)?,
+        trading_name: opt("tradingName", &o.trading_name)?,
+        registered_in: opt("registeredIn", &o.registered_in)?,
+        number: opt("number", &o.number)?,
+        office: line("office", &o.office)?,
+        contact: email("footer.operator.contact", &o.contact)?,
+        abuse: o.abuse.as_deref().map(|a| email("footer.operator.abuse", a)).transpose()?,
+        vat_number: opt("vatNumber", &o.vat_number)?,
+    })
+}
+
 /// A footer link, checked: short text and an https address.
 fn link(field: &str, l: &FooterLinkFile) -> Result<FooterLink, ConfigError> {
     let text = link_in_bio_core::text::clean_line(&l.text, 60, false)
@@ -241,6 +320,7 @@ impl SiteConfig {
             }
             None => None,
         };
+        footer.operator = f.footer.operator.as_ref().map(operator).transpose()?;
         footer.attribution = f.footer.attribution.as_ref().map(|a| link("footer.attribution", a)).transpose()?;
         footer.report_url = f.footer.report_url.as_deref().map(|u| https("footer.reportUrl", u)).transpose()?;
         // The contact may be a web or a mail address.
@@ -313,6 +393,35 @@ mod tests {
             r#"{"baseUrl":"https://meddleware.link/","footer":{"rights":{"symbol":"kopimi","href":"http://x.example/","organisation":"M"}}}"#,
             r#"{"baseUrl":"https://meddleware.link/","footer":{"rights":{"symbol":"other","href":"https://x.example/","organisation":"M"}}}"#,
             r#"{"baseUrl":"https://meddleware.link/","footer":{"rights":{"symbol":"kopimi","href":"https://x.example/","organisation":"M","year":20}}}"#,
+        ] {
+            assert!(SiteConfig::from_json(bad.as_bytes()).is_err(), "{bad}");
+        }
+    }
+
+    /// `footer.operator`: `"notice"` takes the platform's particulars; an object is checked (email addresses, short lines, no unknown key).
+    #[test]
+    fn reads_the_operator() {
+        let c =
+            SiteConfig::from_json(br#"{"baseUrl":"https://meddleware.link/","footer":{"operator":"notice"}}"#).unwrap();
+        let o = c.footer.operator.unwrap();
+        assert_eq!((o.name.as_str(), o.number.as_deref()), ("Meddleware Ltd", Some("17599393")));
+        assert_eq!(o.abuse.as_deref(), Some("abuse@meddleware.co.uk"));
+        let own = SiteConfig::from_json(
+            br#"{"baseUrl":"https://example.link/","footer":{"operator":{"name":"Example Co-op Ltd","registeredIn":"Scotland","number":"SC123456","office":"1 High Street, Leeds LS1 1AA","contact":"hello@example.org"}}}"#,
+        )
+        .unwrap();
+        assert!(
+            own.footer
+                .operator
+                .unwrap()
+                .disclosure()
+                .starts_with("Example Co-op Ltd, registered in Scotland, company no. SC123456.")
+        );
+        for bad in [
+            r#"{"baseUrl":"https://example.link/","footer":{"operator":"other"}}"#,
+            r#"{"baseUrl":"https://example.link/","footer":{"operator":{"name":"X","office":"Y","contact":"not an address"}}}"#,
+            r#"{"baseUrl":"https://example.link/","footer":{"operator":{"name":"X","office":"Y","contact":"a@b.example","abuse":"a@b@c"}}}"#,
+            r#"{"baseUrl":"https://example.link/","footer":{"operator":{"name":"X","office":"Y","contact":"a@b.example","phone":"1"}}}"#,
         ] {
             assert!(SiteConfig::from_json(bad.as_bytes()).is_err(), "{bad}");
         }

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## [0.0.17] - 2026-12-05
+
+- **Who runs the service (workspace docs/legal L-CO-1, L-CO-2).** `footer.operator` in the site configuration: `"notice"` takes the platform's
+  own particulars (Meddleware Ltd, trading as Meddleware, company no. 17599393, its registered office and contact addresses) from the vendored
+  `notice.json`; an object gives another operator's (`name`, `tradingName`, `registeredIn`, `number`, `office`, `contact`, `abuse`, `vatNumber`;
+  email addresses and lines checked, unknown keys refused). The operator's own page shows the trading disclosure and the contact address as an
+  `<address>` in the footer (tenant pages keep their report link); `GET /api/v1/instance` returns `operator` (null when unset) with the
+  `disclosure` sentence. The hosted service checks it at start-up.
+- **One source for the rights notice (FU-0165).** `page/scripts/sync-tokens.mjs` vendors `@meddleware/design-tokens` `notice.json` (0.1.15)
+  into `crates/core/tokens/` with the same drift check; `link_in_bio_core::notice` parses it, and `rights_notice` draws the marks' geometry
+  and labels from it instead of constants kept in step by hand. A test holds the disclosure built from the particulars to the notice's sentence.
+
 ## [0.0.16] - 2026-12-03
 
 - The page tooling's lock file (`page/package-lock.json`) is refreshed (`npm audit fix`): an advisory published on 2026-12-03 in a development-only package (`cross-spawn`) failed the audit gate. (`v0.0.15` was tagged first and stopped there; nothing was published under it: its changes are released here.)

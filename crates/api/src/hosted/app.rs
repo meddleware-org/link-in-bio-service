@@ -172,6 +172,13 @@ async fn instance(State(app): State<Shared>) -> Json<Value> {
         "suiNetwork": c.sui_network,
         // The full node the wallet uses for that network (SUI_RPC_URL; the public one by default; null for localnet).
         "suiRpcUrl": c.sui_rpc_url,
+        // Who runs the service: name, registration, address, contact addresses and the disclosure sentence built from them (null
+        // when the operator has not said).
+        "operator": c.operator.as_ref().map(|o| {
+            let mut v = serde_json::to_value(o).unwrap_or_default();
+            v["disclosure"] = json!(o.disclosure());
+            v
+        }),
     }))
 }
 
