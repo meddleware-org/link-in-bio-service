@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## [0.0.17] - 2026-12-05
+## [0.0.17] - 2026-12-06
 
 - **Who runs the service (workspace docs/legal L-CO-1, L-CO-2).** `footer.operator` in the site configuration: `"notice"` takes the platform's
   own particulars (Meddleware Ltd, trading as Meddleware, company no. 17599393, its registered office and contact addresses) from the vendored
@@ -16,6 +16,7 @@
 - **One source for the rights notice (FU-0165).** `page/scripts/sync-tokens.mjs` vendors `@meddleware/design-tokens` `notice.json` (0.1.16)
   into `crates/core/tokens/` with the same drift check; `link_in_bio_core::notice` parses it, and `rights_notice` draws the marks' geometry
   and labels from it instead of constants kept in step by hand. A test holds the disclosure built from the particulars to the notice's sentence.
+- The runtime base is the distroless `cc-debian13:nonroot` rebuild `sha256:46bae195…` (Debian 13.8, OpenSSL 3.5.10): it fixes CVE-2026-107494 and CVE-2026-124709 in `libssl3t64`, which the image scan refused in the old base (workspace FU-0227).
 
 ## [0.0.16] - 2026-12-03
 
