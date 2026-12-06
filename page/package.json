@@ -19,8 +19,8 @@
   "devDependencies": {
     "@lhci/cli": "^0.16.0",
     "@meddleware/design-tokens": "0.1.16",
-    "@meddleware/frontend-config": "^0.0.17",
-    "@meddleware/ui": "0.1.47",
+    "@meddleware/frontend-config": "0.0.19",
+    "@meddleware/ui": "0.1.49",
     "@playwright/test": "~1.64.1",
     "lucide-static": "1.85.0",
     "simple-icons": "16.39.0",
