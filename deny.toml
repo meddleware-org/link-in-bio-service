@@ -8,13 +8,8 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 # for the whole graph so a replacement can be planned.
 yanked = "deny"
 unmaintained = "all"
-ignore = [
-    # Reviewed 2026-11-16. The Marvin attack is a timing side channel in RSA *private-key* operations (decryption,
-    # signing). `rsa` is here only through webauthn-rs-core, which uses it to verify passkey and attestation signatures
-    # with *public* keys; this service never holds an RSA private key. No fixed `rsa` release exists yet; drop this
-    # entry when one does (Dependabot bumps webauthn-rs).
-    { id = "RUSTSEC-2023-0071", reason = "public-key verification only (webauthn-rs-core); no RSA private key in this service" },
-]
+# No ignored advisories. RUSTSEC-2023-0071 (Marvin, `rsa`) was ignored until `rsa` 0.10.0 fixed it (crypto-glue 0.2.3, 2026-12-06).
+ignore = []
 
 [licenses]
 # Permissive licences present in the dependency tree (2026-10-25). Adding a crate under any other

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.0.18] - 2026-12-06
+
+- **`rsa` 0.10.0 (RUSTSEC-2023-0071, the Marvin timing attack).** `crypto-glue` 0.2.3 moves the passkey attestation path from
+  `rsa` 0.10.0-rc.19 to the first release with the fix. The service only ever verified with public keys, which the attack does not
+  reach, but the `cargo-deny` ignore entry is gone: no advisory is ignored now.
+- The page's development tools: `@meddleware/frontend-config` 0.0.19, `@meddleware/ui` 0.1.49 and `minimatch` 11.0.10 (advisory)
+  in `page/package-lock.json`. Nothing in the image changes from them.
+
 ## [0.0.17] - 2026-12-06
 
 - **Who runs the service (workspace docs/legal L-CO-1, L-CO-2).** `footer.operator` in the site configuration: `"notice"` takes the platform's
