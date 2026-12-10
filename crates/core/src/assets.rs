@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use sha2::{Digest, Sha256};
 
-use crate::tokens::{SEASONS_CSS, TOKENS_CSS};
+use crate::tokens::{SEASONS_CSS, SYSTEM_CSS, TOKENS_CSS};
 
 /// The page's own stylesheet rules, compiled into the binary from the file the browser tests also use.
 const PAGE_CSS: &str = include_str!("../../../page/src/page.css");
@@ -88,13 +88,13 @@ impl Bundle {
     }
 }
 
-/// The whole stylesheet: the design tokens, the seasons, the system colour mode (generated), the accent choices
+/// The whole stylesheet: the design tokens, the seasons, the system colour mode (from design-tokens), the accent choices
 /// (generated from the contrast table) and the page's own rules.
 pub fn page_css() -> String {
     format!(
         // The tokens come first so the page rules can use them; the generated parts sit between because they depend on the tokens.
         "/* Link in Bio page. Design tokens: @meddleware/design-tokens (0BSD). */\n{TOKENS_CSS}\n{SEASONS_CSS}\n{}\n{}\n{}",
-        crate::theme::system_mode_css(&[TOKENS_CSS, SEASONS_CSS]),
+        SYSTEM_CSS,
         crate::theme::accent_css(),
         strip_css_comments(PAGE_CSS),
     )

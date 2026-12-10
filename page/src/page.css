@@ -45,8 +45,8 @@
 }
 
 /* System font stacks only: nothing is downloaded. Serif and rounded stacks after modern-font-stacks (CC0). */
-:root[data-font="serif"] { --lib-font: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-:root[data-font="rounded"] { --lib-font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT", Calibri, system-ui, sans-serif; }
+:root[data-font="serif"] { --lib-font: var(--mw-font-serif); }
+:root[data-font="rounded"] { --lib-font: var(--mw-font-rounded); }
 :root[data-font="mono"] { --lib-font: var(--mw-font-mono); }
 
 /* Every box is measured border-box, so padding never widens a column. */

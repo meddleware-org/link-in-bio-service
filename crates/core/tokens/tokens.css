@@ -157,6 +157,9 @@
   /* ── Type family (humanist sans + mono — transparency, code-as-truth) ────── */
   --mw-font-sans:  system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mw-font-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  /* Two more system stacks (nothing is downloaded), after modern-font-stacks (CC0): a serif and a rounded face, for the pages that let a visitor pick. */
+  --mw-font-serif:   ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mw-font-rounded: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT", Calibri, system-ui, sans-serif;
 
   --mw-header-height:  56px; /* AppHeader height — layout offset                 */
   --mw-sidebar-width: 240px; /* AppSidebar collapsed width                       */

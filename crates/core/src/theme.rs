@@ -317,28 +317,6 @@ pub fn accent_css() -> String {
     format!("{light}{dark}@media (prefers-color-scheme: dark) {{\n{system}}}\n")
 }
 
-/// Every rule of the token files that applies to `[data-theme="dark"]`, repeated for `[data-theme="system"]` inside a
-/// `prefers-color-scheme: dark` query, so the system mode works without JavaScript.
-pub fn system_mode_css(token_css: &[&str]) -> String {
-    // Every dark rule is repeated for the system mode inside a dark-scheme query, so the system mode needs no script.
-    let mut out = String::from("@media (prefers-color-scheme: dark) {\n");
-    for css in token_css {
-        for (selector, body) in crate::tokens::css_rules(css) {
-            let selectors: Vec<String> = selector
-                .split(',')
-                .map(str::trim)
-                .filter(|s| s.contains("[data-theme=\"dark\"]"))
-                .map(|s| s.replace("[data-theme=\"dark\"]", "[data-theme=\"system\"]"))
-                .collect();
-            if !selectors.is_empty() {
-                out.push_str(&format!("{} {{{}}}\n", selectors.join(",\n"), body.trim_end()));
-            }
-        }
-    }
-    out.push_str("}\n");
-    out
-}
-
 /// Unit tests for the theme.
 #[cfg(test)]
 mod tests {
@@ -384,14 +362,5 @@ mod tests {
                 );
             }
         }
-    }
-
-    /// The system-mode CSS repeats the dark rules, season rules included, and holds no class-based selector.
-    #[test]
-    fn system_css_mirrors_the_dark_rules() {
-        let css = system_mode_css(&[crate::tokens::TOKENS_CSS, crate::tokens::SEASONS_CSS]);
-        assert!(css.contains(":root[data-theme=\"system\"] {"));
-        assert!(css.contains(":root[data-theme=\"system\"][data-season=\"winter\"]"));
-        assert!(!css.contains(".dark"));
     }
 }
