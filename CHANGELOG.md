@@ -4,6 +4,7 @@
 
 ## [0.0.19] - 2026-12-10
 
+- The runtime base is the distroless `cc-debian13:nonroot` rebuild `sha256:14722696…` (glibc 2.41-12+deb13u6): it fixes CVE-2026-136270 in `libc6`, which the image scan refused in the previous base.
 - `Cargo.lock`: `serde_json` 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659: untrusted JSON could overflow the stack) and `serde` 1.0.230 (1.0.229 was yanked); `ecdsa` 0.17.1 and `p521` 0.14.1 (RUSTSEC-2026-0662: a P-521 signing key could leak through prehash signing; 0.17.0 and 0.14.0 were yanked; the service only verifies passkey signatures); `meddleware-identity` v0.0.7.
 
 - `GET /api/v1/me/export` carries the document of every kept version (`versions[].document`) and the pictures the documents name (`pictures[]`: hash, serving path, type, size), so the whole page history can be taken out and an older page restored by `PUT /api/v1/page`; a round-trip test in `hosted/tests.rs` (FU-0206, audit F36).
