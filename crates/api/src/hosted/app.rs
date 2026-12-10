@@ -844,22 +844,53 @@ async fn me_delete(State(app): State<Shared>, headers: HeaderMap, Json(b): Json<
     Ok(r)
 }
 
-/// Everything stored about the account that is theirs to take (the draft and published pages, versions, sign-in method names, domains, billing, decisions and appeals) as one JSON download.
+/// Everything stored about the account that is theirs to take (the draft and published pages, every kept version's document, the pictures they name with where to fetch them, sign-in method names, domains, billing, decisions and appeals) as one JSON download.
 async fn me_export(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Response> {
     // The export is of the signed-in account only.
     let a = account(&app, &headers).await?;
     let page = app.store.page(a.id).await?;
+    // Every kept version with its document (the same shape as `page.published`), so an older page can be restored from the export alone.
+    let mut versions = Vec::new();
+    for (version, at) in app.store.page_versions(a.id).await? {
+        let document =
+            app.store.page_version(a.id, version).await?.and_then(|d| serde_json::from_str::<Value>(&d).ok());
+        versions.push(json!({ "version": version, "at": ts(at), "document": document }));
+    }
+    let draft = page.as_ref().map(|p| serde_json::from_str::<Value>(&p.draft).unwrap_or(Value::Null));
+    let published =
+        page.as_ref().and_then(|p| p.published.as_deref().and_then(|x| serde_json::from_str::<Value>(x).ok()));
+    // The pictures any of those documents names (`identity.avatar` is `sha256:<hex>`): each with where to fetch it, since the export carries the name, not the bytes.
+    let mut hashes: Vec<String> = draft
+        .iter()
+        .chain(published.iter())
+        .chain(versions.iter().filter_map(|v| v["document"].as_object().map(|_| &v["document"])))
+        .filter_map(|d| d["identity"]["avatar"].as_str().and_then(|x| x.strip_prefix("sha256:")).map(str::to_string))
+        .collect();
+    hashes.sort();
+    hashes.dedup();
+    let mut pictures = Vec::new();
+    for hash in hashes {
+        // Only a picture this account owns is listed (a document cannot name another account's).
+        if app.store.owns_asset(a.id, &hash).await?
+            && let Some(row) = app.store.view_asset(&hash).await?
+        {
+            pictures.push(json!({
+                "hash": format!("sha256:{hash}"), "path": format!("/api/v1/assets/{hash}.{}", row.ext),
+                "mime": row.mime, "width": row.width, "height": row.height,
+            }));
+        }
+    }
     let body = json!({
         // Everything below is the account's own data.
         "exportedAt": ts(now()),
         "account": account_json(&app, &a),
         "page": page.map(|p| json!({
-            "draft": serde_json::from_str::<Value>(&p.draft).unwrap_or(Value::Null),
-            "published": p.published.and_then(|x| serde_json::from_str::<Value>(&x).ok()),
+            "draft": draft.clone().unwrap_or(Value::Null),
+            "published": published,
             "version": p.version, "publishedAt": p.published_at.map(ts),
         })),
-        // Older versions are listed by number and time only; their documents are not in the export yet (audit F36, FU-0206).
-        "versions": app.store.page_versions(a.id).await?.into_iter().map(|(v, t)| json!({ "version": v, "at": ts(t) })).collect::<Vec<_>>(),
+        "versions": versions,
+        "pictures": pictures,
         // The names of the sign-in methods, never their keys: a passkey id and its label are enough to recognise it.
         "passkeys": app.store.passkeys(a.id).await?.into_iter().map(|(id, _, name)| json!({ "id": hex::encode(id), "name": name })).collect::<Vec<_>>(),
         "wallets": app.store.wallets(a.id).await?,

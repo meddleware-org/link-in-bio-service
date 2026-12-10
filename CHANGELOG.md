@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.0.19] - 2026-12-10
+
+- `Cargo.lock`: `serde_json` 1.0.157 (RUSTSEC-2026-0649, 0650 and 0659: untrusted JSON could overflow the stack) and `serde` 1.0.230 (1.0.229 was yanked); `ecdsa` 0.17.1 and `p521` 0.14.1 (RUSTSEC-2026-0662: a P-521 signing key could leak through prehash signing; 0.17.0 and 0.14.0 were yanked; the service only verifies passkey signatures); `meddleware-identity` v0.0.7.
+
+- `GET /api/v1/me/export` carries the document of every kept version (`versions[].document`) and the pictures the documents name (`pictures[]`: hash, serving path, type, size), so the whole page history can be taken out and an older page restored by `PUT /api/v1/page`; a round-trip test in `hosted/tests.rs` (FU-0206, audit F36).
+
 ## [0.0.18] - 2026-12-06
 
 - **`rsa` 0.10.0 (RUSTSEC-2023-0071, the Marvin timing attack).** `crypto-glue` 0.2.3 moves the passkey attestation path from

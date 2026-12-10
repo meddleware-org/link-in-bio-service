@@ -26,7 +26,7 @@
   what HTML is served under the product's domain for every tenant. A sign-in flaw takes over accounts; a ledger flaw gives
   away or takes away paid time; a renderer flaw runs a tenant's script for every visitor. Realised ceiling at this pass:
   **Low** (F30–F34; F1 and F2 were Medium, F25–F29 Low, all RESOLVED).
-**Status:** first-pass baseline; Part B documentation pass 2026-11-26 (F35 and F37 RESOLVED, F36 DEFERRED, FU-0206)
+**Status:** first-pass baseline; Part B documentation pass 2026-11-26 (F35 and F37 RESOLVED; F36 RESOLVED 2026-12-10, FU-0206)
 
 **Toolchain:** `rust-version = "1.94"` (MSRV job), stable in CI   **Edition:** 2024
 **Crates published:** no (`publish = false`)
@@ -812,12 +812,12 @@ nothing by themselves (an operator decides).
 **Where:** the repository root had no `CONTRIBUTING.md`; the workspace lints did not require doc comments, and most struct fields, enum variants, private items, workflows, scripts and the page's own files had none. Three comments had drifted from their code: the doc of `ceil_div` in `refunds.rs` described an older rounding, the docs of `find` and `debtor_of` in `bank_transfer.rs` were swapped, and a doc in `chain_payments.rs` sat on the wrong item.
 **Remediation / evidence:** `CONTRIBUTING.md` is written; `missing_docs` and `clippy::missing_docs_in_private_items` are denied in the workspace lints and clippy passes with `-D warnings`; every item, field and variant is documented, and every file carries a header and line-level comments (`node scripts/check-docs.mjs --report link-in-bio-service` in the workspace: every measured file meets the standard). The three drifted comments are corrected. Applied migrations are excluded because their checksums include comments. The page's stylesheet and script are now commented line by line, so `crates/core/src/assets.rs` strips the comments when it embeds them (a visitor downloads only the code); the test `shipped_files_carry_no_comments` pins that the stripping removes comments and nothing else.
 
-### F36 — The account export leaves out older versions' documents and the picture
-**Severity:** Info   **Disposition:** DEFERRED (FU-0206)
+### F36 — The account export left out older versions' documents and the picture
+**Severity:** Info   **Disposition:** RESOLVED (2026-12-10, FU-0206, unreleased)
 **Where:** `hosted/app.rs::me_export` (`GET /api/v1/me/export`).
 **Issue:** the export carries the draft and published page documents (the open JSON format), the version numbers and times, the sign-in method names, wallets, domains, billing, decisions and appeals. It does not carry the document of each older version (they are stored: `lib.page_versions.manifest`) or the picture's bytes (the document names the picture by hash; `GET /api/v1/assets/<hash>.<ext>` serves it without a session, so it can be fetched, but the export does not say so).
 **Impact:** none today (the current page is complete, and nobody is locked in); a person who wants their whole history out has to ask.
-**Remediation / evidence:** FU-0206 adds the version documents and a picture reference, with a round-trip test (export, then import through `PUT /api/v1/page`), and agrees the format with the content hub's export (FU-0205).
+**Remediation / evidence:** Done 2026-12-10: `me_export` carries `versions[].document` for every kept version and `pictures[]` with each named picture's hash, serving path, type and size (only pictures the account owns); `hosted/tests.rs::the_export_carries_every_version_and_each_picture_and_the_draft_round_trips` exports an account with two published versions and a picture, checks both documents, the picture entry and that its path serves the picture, then puts the exported draft into a fresh account and compares the items (run against a throwaway PostgreSQL; the whole api suite, 60 tests, clippy `-D warnings` and fmt pass). The format is aligned with the content hub's export in FU-0205.
 
 ### F37 — A failed call to a provider repeated the address that was called
 **Severity:** Low   **Disposition:** RESOLVED (2026-11-26, unreleased)
@@ -855,7 +855,7 @@ The Rust diff is comment-only (compared with comment lines stripped) apart from 
 
 #### B.IOP Interoperability, portability and exit
 
-- **Portability and exit:** a page is one JSON document in a published, versioned format (the manifest, with limits printed by `link-in-bio schema` and served at `GET /api/v1/limits`), so a person's page can be taken to any other host that reads it, or served from the static mode of this very binary. `GET /api/v1/me/export` returns the account's data as one JSON download and `DELETE /api/v1/me` erases it (the row stays as `deleted`, so the handle is not reissued, with the billing records the law requires). The export omits the older versions' documents and the picture bytes (F36, FU-0206). What the operator holds beyond accounts (the blocklist, the audit log, the bank-feed cursors) is in the database, which the platform's daily dump covers.
+- **Portability and exit:** a page is one JSON document in a published, versioned format (the manifest, with limits printed by `link-in-bio schema` and served at `GET /api/v1/limits`), so a person's page can be taken to any other host that reads it, or served from the static mode of this very binary. `GET /api/v1/me/export` returns the account's data as one JSON download and `DELETE /api/v1/me` erases it (the row stays as `deleted`, so the handle is not reissued, with the billing records the law requires). The export carries every kept version's document and where to fetch each picture (not the bytes; F36, FU-0206, 2026-12-10). What the operator holds beyond accounts (the blocklist, the audit log, the bank-feed cursors) is in the database, which the platform's daily dump covers.
 - **Open API and compatible competition:** every app and console route is in `routes.rs` and described by the committed OpenAPI files, versioned in the path (`/api/v1`). The page format and the Profile Links specification are published, so another server can render or read the same documents. Nothing gives link-in-bio-ui special access beyond the session and the request header every client sends. There is no written deprecation policy beyond the platform's rule that releases before mainnet are patch bumps with the changelog naming what broke.
 - **Dependencies (exit register):** Cloudflare Access (the console sign-in; its replacement is Part F, ADR-0015/0016) and the Cloudflare tunnel, DNS and edge cache; Keto and the database tier (ours); Chain Payments (ours) and the payment providers and banks that are switched on; Google Web Risk and abuse.ch ThreatFox (optional screening); Cloudflare's DNS-over-HTTPS resolver (custom-domain checks); the Sui full node (wallet sign-in); quay.io, Docker Hub and the self-hosted registry; GitHub Actions, crates.io, npm, Sigstore, Trivy and Dependabot.
 - **Incentives:** no telemetry (`DO_NOT_TRACK=1` in the workflows), no ads, no trackers on any page, no redirector or click counting, no sale of data.
@@ -1080,7 +1080,7 @@ Not covered by tests:
 - [ ] sandbox runs of every provider and feed that will be switched on (FU-0118, FU-0119)
 - [ ] database in the backup set with an offsite copy; a dated restore drill (DB-M9)
 - [x] personal-data inventory and deletion path written (`docs/HOSTED.md` Data and Erasure; `DELETE /api/v1/me`)
-- [ ] egress for Open Payments, if switched on, excludes private ranges at the network layer too (suggestion below)
+- [x] egress for Open Payments, if switched on, excludes private ranges at the network layer too: `egressDeny` for the private, loopback, link-local and carrier-grade-NAT ranges (IPv4 and IPv6) in the workspace's `post-bootstrap/link-in-bio/providers/open-payments/egress.yaml`, written 2026-12-10, not yet applied (nothing is switched on: apply it with the provider; Cilium matches CIDRs only against traffic leaving the cluster, so in-cluster calls are unaffected)
 - [ ] external review
 
 ## Cross-project themes
@@ -1178,6 +1178,8 @@ Not covered by tests:
   - corrected three drifted doc comments (F35, RESOLVED), added `CONTRIBUTING.md`, stripped comments from the embedded page files;
   - applied the RFC, IOP, PRIV and CONF lenses for the first time (the sections above); fixed F37 (the called address in provider errors, with a test) and recorded F36 (DEFERRED, FU-0206);
   - `cargo fmt --check`, clippy `-D warnings` and `cargo test --workspace` (172 passed, 0 failed, 0 ignored) pass.
+- 2026-12-10 — the Open Payments egress gate is closed in the manifest: a Cilium `egressDeny` for 10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16 and the IPv6 private, link-local and loopback ranges precedes the allow to `world` on 443. It is not applied and not tested against a live Cilium (the provider is off); the apply and a first denied probe are part of turning the provider on (FU-0118).
+- 2026-12-10 — F36 closed: the export carries every version's document and the pictures' paths (see F36); round-trip test added; api suite 60/60, clippy and fmt pass.
 
 ## Pre-save consistency checklist (this pass)
 

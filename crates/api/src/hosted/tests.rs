@@ -854,6 +854,76 @@ async fn account_with_session(s: &Store, handle: &str) -> (uuid::Uuid, String) {
     (id, format!("{}={value}", link_in_bio_auth::session::COOKIE))
 }
 
+/// The export carries every kept version's document and where to fetch each picture, and the draft in it can be put into a fresh account (FU-0206).
+#[tokio::test]
+async fn the_export_carries_every_version_and_each_picture_and_the_draft_round_trips() {
+    // Each test makes its own database; without a test server it is skipped.
+    let Some(s) = store().await else { return };
+    let a = app(s.clone(), config(&[]));
+    let app_r = super::app::router(a.clone());
+    let (id, cookie) = account_with_session(&s, "frida").await;
+    // Publishing is not limited here: the budgets are the subject of another test.
+    s.set_flags(id, false, true, true, &[]).await.unwrap();
+    // One picture of the account's own, named by its hash.
+    let hash = "ab".repeat(32);
+    s.put_asset(
+        id,
+        &link_in_bio_store::AssetRow {
+            sha256: hash.clone(),
+            mime: "image/png".into(),
+            ext: "png".into(),
+            width: 8,
+            height: 8,
+            bytes: vec![1, 2, 3],
+        },
+    )
+    .await
+    .unwrap();
+    // Two published versions: the second names the picture and changes a title.
+    let doc = |title: &str, avatar: Option<&str>| {
+        let mut identity = json!({ "displayName": "frida", "handle": "frida" });
+        if let Some(av) = avatar {
+            identity["avatar"] = json!(av);
+        }
+        json!({ "schema": 1, "identity": identity, "items": [{ "kind": "link", "id": "one", "title": title, "url": "https://one.example/" }] })
+    };
+    for d in [doc("First", None), doc("Second", Some(&format!("sha256:{hash}")))] {
+        assert_eq!(send(&app_r, call("PUT", "/api/v1/page", Some(d), Some(&cookie))).await.status, StatusCode::OK);
+        assert_eq!(
+            send(&app_r, call("POST", "/api/v1/page/publish", None, Some(&cookie))).await.status,
+            StatusCode::OK
+        );
+    }
+    let export = send(&app_r, call("GET", "/api/v1/me/export", None, Some(&cookie))).await;
+    assert_eq!(export.status, StatusCode::OK, "{}", export.text());
+    let body = export.json();
+    // Every version has its document, oldest title first.
+    let versions = body["versions"].as_array().unwrap();
+    assert_eq!(versions.len(), 2, "{body}");
+    let titles: Vec<&str> = versions.iter().map(|v| v["document"]["items"][0]["title"].as_str().unwrap()).collect();
+    assert!(titles.contains(&"First") && titles.contains(&"Second"), "{titles:?}");
+    // The picture is listed with the path that serves it, and only once.
+    let pictures = body["pictures"].as_array().unwrap();
+    assert_eq!(pictures.len(), 1);
+    assert_eq!(pictures[0]["hash"], format!("sha256:{hash}"));
+    assert_eq!(pictures[0]["path"], format!("/api/v1/assets/{hash}.png"));
+    assert_eq!(pictures[0]["mime"], "image/png");
+    // The path serves the picture without a session.
+    let served = send(&app_r, call("GET", pictures[0]["path"].as_str().unwrap(), None, None)).await;
+    assert_eq!(served.status, StatusCode::OK);
+    // Round trip: the exported draft is accepted by a fresh account with the same handle rules (its own handle and no picture it does not own).
+    let (_, other) = account_with_session(&s, "frida2").await;
+    let mut draft = body["page"]["draft"].clone();
+    draft["identity"]["handle"] = json!("frida2");
+    draft["identity"].as_object_mut().unwrap().remove("avatar");
+    assert_eq!(
+        send(&app_r, call("PUT", "/api/v1/page", Some(draft.clone()), Some(&other))).await.status,
+        StatusCode::OK
+    );
+    let back = send(&app_r, call("GET", "/api/v1/page", None, Some(&other))).await.json();
+    assert_eq!(back["draft"]["items"], body["page"]["draft"]["items"], "the items survive the round trip");
+}
+
 /// The Open Payments stand-in, shared with the billing conformance tests.
 #[path = "../../../billing/tests/support/open_payments.rs"]
 mod op_stand_in;

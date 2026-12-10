@@ -285,7 +285,7 @@ in the environment. Every switch starts at its safest value, and each one can on
 - **Erasure.** Deleting an account (`DELETE /api/v1/me`) removes its sign-in methods, sessions, pictures, domains and
   page versions, and empties its page. The row stays as `deleted`, so the handle is never reissued, and the billing
   records stay as the law requires.
-- **Export.** `GET /api/v1/me/export` returns everything else stored about the account.
+- **Export.** `GET /api/v1/me/export` returns everything else stored about the account: the draft and the published page documents, every kept version with its document (`versions[].document`, the same shape as `page.published`), the pictures those documents name (`pictures[]`: `hash` as it appears in `identity.avatar`, the `path` that serves it without a session, `mime` and size; the export carries the name, not the bytes), the sign-in method names, wallets, domains, billing, decisions and appeals. A page is restored by `PUT /api/v1/page` with any exported document (a picture first has to be uploaded again, or fetched from its `path`).
 
 ## Database roles per process
 

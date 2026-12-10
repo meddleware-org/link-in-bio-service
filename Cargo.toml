@@ -8,7 +8,7 @@ members = ["crates/core", "crates/assets", "crates/store", "crates/auth", "crate
 
 # Fields every crate inherits, so a release changes one version in one place.
 [workspace.package]
-version = "0.0.18"
+version = "0.0.19"
 edition = "2024"
 rust-version = "1.94"
 # The licence of every Meddleware repository.
@@ -21,7 +21,7 @@ publish = false
 [workspace.dependencies]
 # The platform's identity contract in Rust (ID and logout tokens, discovery, PKCE, AuthZEN), shared with content-hub-service. A git tag, not crates.io (the crate is not
 # published), so the exact commit is fixed by Cargo.lock and deny.toml names this one repository as an allowed git source.
-meddleware-identity = { git = "https://github.com/meddleware-org/identity-contract", tag = "v0.0.6" }
+meddleware-identity = { git = "https://github.com/meddleware-org/identity-contract", tag = "v0.0.7" }
 link-in-bio-core = { path = "crates/core" }
 link-in-bio-assets = { path = "crates/assets" }
 link-in-bio-api = { path = "crates/api" }
@@ -31,8 +31,8 @@ link-in-bio-billing = { path = "crates/billing" }
 link-in-bio-safety = { path = "crates/safety" }
 
 # JSON documents and their (de)serialisation.
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 thiserror = "=2.0.21"
 # Links, addresses and hosts.
 url = "=2.5.9"
