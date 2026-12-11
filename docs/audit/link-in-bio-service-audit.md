@@ -838,6 +838,7 @@ The Rust diff is comment-only (compared with comment lines stripped) apart from 
 
 | Standard | Where | Evidence |
 | --- | --- | --- |
+| Problem details for HTTP APIs, RFC 9457: every error is `application/problem+json` (`type` `about:blank`, `title`, `status`, `detail`) and keeps the members the API sent before as extensions (workspace decision D178, 2026-12-11) | `crates/api/src/hosted/error.rs`, `access.rs`, `openapi.rs` | `an_error_is_a_problem_document_with_the_older_members`, `a_rate_limit_keeps_its_retry_time`; the committed `openapi/*.json` |
 | Link sets (RFC 9264, `application/linkset+json`) with the Profile Links profile; `rel=me` uses the microformats extension relation until `me` is registered with IANA | `crates/core/src/interop.rs`, `spec/profile-links-v1.md` | the vectors in `crates/core/tests/vectors.rs`, the page tests |
 | WebFinger (RFC 7033) JRD for `acct:<handle>@<domain>`; a read-only ActivityPub actor; Nostr NIP-05; the AT Protocol handle file | `interop.rs`, `static_mode.rs` | the interop tests, `e2e/page.spec.ts` |
 | `security.txt` (RFC 9116) with an RFC 3339 `Expires` | `interop.rs` | the interop tests |
