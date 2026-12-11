@@ -130,10 +130,12 @@ mod tests {
     /// An error answers as an RFC 9457 problem document with the older `error` and `code` members kept.
     #[tokio::test]
     async fn an_error_is_a_problem_document_with_the_older_members() {
+        // A 403 with a reason, as a handler returns it.
         let r = ApiError::Forbidden("not yours").into_response();
         assert_eq!(r.status(), StatusCode::FORBIDDEN);
         assert_eq!(r.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/problem+json"));
         assert_eq!(r.headers().get("cache-control").and_then(|v| v.to_str().ok()), Some("no-store"));
+        // The body is small JSON; read it whole.
         let bytes = axum::body::to_bytes(r.into_body(), 4096).await.expect("body");
         let v: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
         assert_eq!(

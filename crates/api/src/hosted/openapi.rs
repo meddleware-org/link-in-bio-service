@@ -71,12 +71,14 @@ fn build(title: &str, description: &str, routes: &[Route]) -> Value {
                     "description": "An RFC 9457 problem document; `error` and `code` are extension members kept for existing clients.",
                     "required": ["type", "title", "status", "detail", "error", "code"],
                     "properties": {
+                        // The RFC 9457 members first, then the two this API sent before the problem form (kept for existing clients).
                         "type": { "type": "string", "description": "Always about:blank: the HTTP status is the kind of problem" },
                         "title": { "type": "string", "description": "The HTTP status phrase" },
                         "status": { "type": "integer" },
                         "detail": { "type": "string", "description": "What went wrong, in plain words" },
                         "error": { "type": "string", "description": "The same words as detail (older clients read this)" },
                         "code": { "type": "string" },
+                        // Present only for a page that failed validation: one entry per problem found.
                         "issues": { "type": "array", "items": { "$ref": "#/components/schemas/Issue" } },
                     },
                 },
