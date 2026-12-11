@@ -250,13 +250,15 @@ jobs:
       # Artifacts keep no file mode.
       # A bare runner gives sans-serif, serif, monospace and system-ui to DejaVu (Ubuntu's fonts-dejavu-core 2.37), and the
       # layout checks (reflow at 320 px, 200 % text, target sizes) were written against it. Playwright's image has no DejaVu,
-      # and its CJK font would take those names. So: the same release from upstream (checksum pinned), preferred for them.
+      # and its CJK font would take those names. So: the same release from upstream (checksum pinned), preferred for them. (The image has no
+      # python3 or bzip2 since 1.66: perl, which is core, unpacks the bzip2 layer and tar the rest.)
       - name: The runner's fonts (DejaVu 2.37)
         run: |
           curl -fsSL -o /tmp/dejavu.tar.bz2 https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2
           echo "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7  /tmp/dejavu.tar.bz2" | sha256sum -c -
           mkdir -p /usr/share/fonts/truetype/dejavu
-          python3 -c "import os, sys, tarfile; t = tarfile.open(sys.argv[1]); [open(os.path.join(sys.argv[2], os.path.basename(m.name)), 'wb').write(t.extractfile(m).read()) for m in t.getmembers() if m.name.endswith('.ttf')]" /tmp/dejavu.tar.bz2 /usr/share/fonts/truetype/dejavu
+          perl -MIO::Uncompress::Bunzip2=bunzip2 -e 'bunzip2($ARGV[0] => $ARGV[1]) or die "bunzip2 failed"' /tmp/dejavu.tar.bz2 /tmp/dejavu.tar
+          tar -xf /tmp/dejavu.tar -C /usr/share/fonts/truetype/dejavu --wildcards '*.ttf' --strip-components=2
           printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>' \
             '<match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend_first" binding="strong"><string>DejaVu Sans</string></edit></match>' \
             '<match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend_first" binding="strong"><string>DejaVu Sans</string></edit></match>' \
