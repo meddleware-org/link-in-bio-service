@@ -10,6 +10,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # No ignore rules: the 2026-11 Playwright 1.65 hold ended with the 1.66 move (FU-0152).
     groups:
       cargo-minor-patch:
         update-types: [minor, patch]
