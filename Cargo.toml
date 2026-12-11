@@ -71,7 +71,7 @@ async-trait = "=0.1.92"
 # Passkeys (kanidm's WebAuthn implementation; MPL-2.0, listed in deny.toml as a reviewed exception).
 webauthn-rs = { version = "=0.6.2", features = ["danger-allow-state-serialisation", "conditional-ui"] }
 # The access gate's core crate, whose Sui signature verifier the wallet sign-in reuses.
-access-gate-gateway-core = "=0.0.33"
+access-gate-gateway-core = "=0.0.39"
 
 # Lints every crate inherits through `[lints] workspace = true`.
 [workspace.lints.rust]
