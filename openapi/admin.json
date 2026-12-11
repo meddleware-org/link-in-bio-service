@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Link in Bio admin API",
-    "version": "0.0.19",
+    "version": "0.0.20",
     "description": "The operator console's API, behind Cloudflare Access and the LinkInBio Keto role.",
     "license": {
       "name": "0BSD",
@@ -22,7 +22,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -44,7 +44,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -66,7 +66,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -88,7 +88,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -120,7 +120,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -152,7 +152,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -184,7 +184,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -216,7 +216,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -248,7 +248,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -268,7 +268,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -290,7 +290,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -322,7 +322,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -342,7 +342,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -364,7 +364,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -396,7 +396,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -428,7 +428,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -460,7 +460,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -482,7 +482,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -514,7 +514,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -536,7 +536,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -568,7 +568,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -588,7 +588,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -608,7 +608,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -630,7 +630,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -652,7 +652,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -674,7 +674,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -696,7 +696,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -728,7 +728,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -760,7 +760,7 @@
           "default": {
             "description": "An error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -787,14 +787,34 @@
     "schemas": {
       "Error": {
         "type": "object",
+        "description": "An RFC 9457 problem document; `error` and `code` are extension members kept for existing clients.",
         "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
           "error",
           "code"
         ],
         "properties": {
-          "error": {
+          "type": {
+            "type": "string",
+            "description": "Always about:blank: the HTTP status is the kind of problem"
+          },
+          "title": {
+            "type": "string",
+            "description": "The HTTP status phrase"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
             "type": "string",
             "description": "What went wrong, in plain words"
+          },
+          "error": {
+            "type": "string",
+            "description": "The same words as detail (older clients read this)"
           },
           "code": {
             "type": "string"

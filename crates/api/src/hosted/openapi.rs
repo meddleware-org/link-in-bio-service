@@ -28,7 +28,7 @@ fn operation(r: &Route) -> Value {
         "summary": r.summary,
         "security": security,
         "responses": {
-            "default": { "description": "An error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+            "default": { "description": "An error", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         },
     });
     let p = params(r.path);
@@ -68,9 +68,14 @@ fn build(title: &str, description: &str, routes: &[Route]) -> Value {
                 // Every route may answer with this error shape (see the error module).
                 "Error": {
                     "type": "object",
-                    "required": ["error", "code"],
+                    "description": "An RFC 9457 problem document; `error` and `code` are extension members kept for existing clients.",
+                    "required": ["type", "title", "status", "detail", "error", "code"],
                     "properties": {
-                        "error": { "type": "string", "description": "What went wrong, in plain words" },
+                        "type": { "type": "string", "description": "Always about:blank: the HTTP status is the kind of problem" },
+                        "title": { "type": "string", "description": "The HTTP status phrase" },
+                        "status": { "type": "integer" },
+                        "detail": { "type": "string", "description": "What went wrong, in plain words" },
+                        "error": { "type": "string", "description": "The same words as detail (older clients read this)" },
                         "code": { "type": "string" },
                         "issues": { "type": "array", "items": { "$ref": "#/components/schemas/Issue" } },
                     },

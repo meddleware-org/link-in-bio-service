@@ -314,19 +314,12 @@ fn unauthorized(app: &Shared) -> Response {
     // The same answer as every other 401, with the hint added only when this process has the routes.
     let mut r = ApiError::Unauthorized.into_response();
     if app.oidc.is_some() && app.admin_auth.accepts_session() {
-        let body = serde_json::json!({ "error": ApiError::Unauthorized.to_string(), "code": "unauthorized", "signIn": "/auth/login" });
         let status = r.status();
-        let headers = r.headers().clone();
-        r = (status, axum::Json(body)).into_response();
-        *r.headers_mut() = headers_with_json(headers);
+        let mut body = crate::hosted::error::problem(status, &ApiError::Unauthorized.to_string(), "unauthorized");
+        body["signIn"] = serde_json::json!("/auth/login");
+        r = crate::hosted::error::problem_response(status, body);
     }
     r
-}
-
-/// The headers of the original answer (no-store), with the content type of the new JSON body.
-fn headers_with_json(mut h: HeaderMap) -> HeaderMap {
-    h.insert(axum::http::header::CONTENT_TYPE, axum::http::HeaderValue::from_static("application/json"));
-    h
 }
 
 /// The middleware of every admin route. Without any configured sign-in the console is closed (503).

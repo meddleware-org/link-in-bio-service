@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [0.0.20] - 2026-12-11
+
+- Every API error is an RFC 9457 problem document (`application/problem+json`: `type` `about:blank`, `title`, `status`, `detail`); `error` (the plain words), `code`, `issues`, `retryAfter` and `signIn` stay as extension members, so the console and the account app are unchanged (workspace decision D178). The committed OpenAPI documents describe it.
+- The page takes the system colour mode and the serif and rounded font stacks from `@meddleware/design-tokens` 0.1.17; the local generator is deleted (FU-0111). The page tests run on Playwright 1.66.
+
 ## [0.0.19] - 2026-12-10
 
 - The runtime base is the distroless `cc-debian13:nonroot` rebuild `sha256:14722696…` (glibc 2.41-12+deb13u6): it fixes CVE-2026-136270 in `libc6`, which the image scan refused in the previous base.

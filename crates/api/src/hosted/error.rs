@@ -1,5 +1,7 @@
-//! The hosted API's errors: one JSON shape (`{"error": "<plain words>", "code": "<machine code>"}`) and a status each.
-//! Internal details (SQL, provider bodies) are logged, never returned.
+//! The hosted API's errors: one JSON shape and a status each. The answer is an RFC 9457 problem document (`application/problem+json`: `type`
+//! `about:blank`, `title` the status phrase, `status`, `detail` the plain words) that also carries the members this API has always sent,
+//! `error` (the plain words) and `code` (the machine code), as extension members so the console and the account app keep working (workspace
+//! decision D178). Internal details (SQL, provider bodies) are logged, never returned.
 
 use axum::Json;
 use axum::http::StatusCode;
@@ -73,20 +75,40 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         // A rate limit also sets `Retry-After`.
         let (status, code) = self.status_code();
-        let mut body = json!({ "error": self.to_string(), "code": code });
+        let mut body = problem(status, &self.to_string(), code);
         if let ApiError::Issues(issues) = &self {
             body["issues"] = serde_json::to_value(issues).unwrap_or_default();
         }
         if let ApiError::TooMany { retry_after, .. } = &self {
             body["retryAfter"] = json!(retry_after);
         }
-        let mut r = (status, Json(body)).into_response();
-        r.headers_mut().insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"));
+        let mut r = problem_response(status, body);
         if let ApiError::TooMany { retry_after, .. } = &self {
             r.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from(*retry_after));
         }
         r
     }
+}
+
+/// The RFC 9457 problem document for a status, the plain words and the machine code (the older `error` and `code` members ride along).
+pub fn problem(status: StatusCode, words: &str, code: &str) -> serde_json::Value {
+    json!({
+        "type": "about:blank",
+        "title": status.canonical_reason().unwrap_or("Error"),
+        "status": status.as_u16(),
+        "detail": words,
+        "error": words,
+        "code": code,
+    })
+}
+
+/// A problem answer: the document with its own media type (RFC 9457 section 6.1) and no caching.
+pub fn problem_response(status: StatusCode, body: serde_json::Value) -> Response {
+    let mut r = (status, Json(body)).into_response();
+    r.headers_mut()
+        .insert(axum::http::header::CONTENT_TYPE, axum::http::HeaderValue::from_static("application/problem+json"));
+    r.headers_mut().insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"));
+    r
 }
 
 impl From<link_in_bio_store::DbError> for ApiError {
@@ -99,3 +121,37 @@ impl From<link_in_bio_store::DbError> for ApiError {
 
 /// A result that fails with an API error.
 pub type ApiResult<T> = Result<T, ApiError>;
+
+/// Unit tests for the problem form.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An error answers as an RFC 9457 problem document with the older `error` and `code` members kept.
+    #[tokio::test]
+    async fn an_error_is_a_problem_document_with_the_older_members() {
+        let r = ApiError::Forbidden("not yours").into_response();
+        assert_eq!(r.status(), StatusCode::FORBIDDEN);
+        assert_eq!(r.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("application/problem+json"));
+        assert_eq!(r.headers().get("cache-control").and_then(|v| v.to_str().ok()), Some("no-store"));
+        let bytes = axum::body::to_bytes(r.into_body(), 4096).await.expect("body");
+        let v: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(
+            (v["type"].as_str(), v["title"].as_str(), v["status"].as_u64()),
+            (Some("about:blank"), Some("Forbidden"), Some(403))
+        );
+        assert_eq!(v["detail"], "not yours");
+        // The members written before the problem form.
+        assert_eq!((v["error"].as_str(), v["code"].as_str()), (Some("not yours"), Some("forbidden")));
+    }
+
+    /// A rate limit keeps `Retry-After` and the `retryAfter` member next to the problem members.
+    #[tokio::test]
+    async fn a_rate_limit_keeps_its_retry_time() {
+        let r = ApiError::TooMany { message: "slow down".into(), retry_after: 30 }.into_response();
+        assert_eq!(r.headers().get("retry-after").and_then(|v| v.to_str().ok()), Some("30"));
+        let bytes = axum::body::to_bytes(r.into_body(), 4096).await.expect("body");
+        let v: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!((v["status"].as_u64(), v["retryAfter"].as_u64()), (Some(429), Some(30)));
+    }
+}
