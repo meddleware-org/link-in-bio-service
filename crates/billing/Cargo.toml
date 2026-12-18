@@ -34,7 +34,7 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["sync", "net", "time"] }
 url.workspace = true
 # The bank statements (ISO 20022 camt) are XML; this parser is read-only and does not resolve external entities. It is pinned exactly, as the rest of the fleet is.
-roxmltree = "=0.21.2"
+roxmltree = "=0.21.3"
 
 # Test-only: a multi-threaded runtime and an HTTP server for the adapters' conformance tests, which run against local servers.
 [dev-dependencies]
